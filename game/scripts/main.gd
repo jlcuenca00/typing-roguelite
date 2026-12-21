@@ -118,6 +118,10 @@ var shake_strength := 0.0
 
 # Run state -------------------------------------------------------------------
 var kills := 0
+var damage_by_source := {}
+var kills_by_source := {}
+var upgrade_history: Array[String] = []
+var summary_page := 0
 var words_completed := 0
 var streak := 0
 var best_streak := 0
@@ -311,6 +315,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 
 	if run_over or run_complete:
+		if event.keycode == KEY_TAB:
+			summary_page = (summary_page + 1) % (1 + ceili(upgrade_history.size() / 10.0))
+			_show_summary()
 		if event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 		return
@@ -1362,6 +1369,7 @@ func _update_enemies(delta: float) -> void:
 				ability_timer = float(enemy.get("summon_interval", 4.5))
 			enemy["ability_timer"] = ability_timer
 
+		var previous_hp := float(enemy.hp)
 		var status_damage := _update_enemy_statuses(enemy, delta)
 		if bool(enemy.get("boss_shielded", false)):
 			status_damage = 0.0
@@ -1376,9 +1384,11 @@ func _update_enemies(delta: float) -> void:
 			)
 
 		_activate_boss_lock_if_needed(enemy, pos)
+		if status_damage > 0:
+			_record_damage("burn", previous_hp, enemy.hp)
 
 		if float(enemy["hp"]) <= 0.0:
-			_kill_enemy(i, pos)
+			_kill_enemy(i, pos, "burn")
 			continue
 
 		var to_player := center - pos
@@ -1645,7 +1655,8 @@ func _update_bullets(delta: float) -> void:
 				continue
 			var position: Vector2 = enemies[index]["position"]
 			_apply_combat_hit(uid, float(bullet["damage"]), bullet.get("tags", []),
-				bullet.get("effects", []), bullet.get("color", Color.GOLD))
+				bullet.get("effects", []), bullet.get("color", Color.GOLD),
+				Vector2.INF, 92.0, bullet.get("weapon_id", "other"))
 			bullet["hit_uids"].append(uid)
 			bullet["remaining_hits"] = int(bullet["remaining_hits"]) - 1
 			if float(bullet.get("explosion_ratio", 0.0)) > 0.0:
@@ -1667,7 +1678,7 @@ func _update_bullets(delta: float) -> void:
 
 func _apply_combat_hit(
 	uid: int, damage: float, tags: Array, effects: Array, color: Color,
-	push_origin: Vector2 = Vector2.INF, push_strength: float = 92.0
+	push_origin: Vector2 = Vector2.INF, push_strength: float = 92.0, source: String = "other"
 ) -> void:
 	var index := _get_enemy_index_by_uid(uid)
 	if index < 0 or bool(enemies[index].get("priority", false)):
@@ -1677,7 +1688,8 @@ func _apply_combat_hit(
 	var bulwark := _get_visible_priority_mechanic("shield")
 	if not bulwark.is_empty():
 		damage *= float(bulwark.get("protected_damage_multiplier", 0.55))
-	enemy["hp"] = float(enemy["hp"]) - damage
+	var previous_hp := float(enemy.hp)
+	enemy.hp = previous_hp - damage
 	enemy["time_since_hit"] = 0.0
 	enemy["flash"] = 0.075
 	var origin := get_viewport_rect().size * 0.5 if push_origin == Vector2.INF else push_origin
@@ -1689,8 +1701,9 @@ func _apply_combat_hit(
 	if not tags.is_empty():
 		_queue_matching_reactions(enemy, tags, position)
 	_activate_boss_lock_if_needed(enemy, position)
+	_record_damage(source, previous_hp, enemy.hp)
 	if float(enemy["hp"]) <= 0.0:
-		_kill_enemy(index, position)
+		_kill_enemy(index, position, source)
 	else:
 		enemies[index] = enemy
 
@@ -1735,7 +1748,8 @@ func _execute_chain_attack(attack: Dictionary, damage: float, color: Color) -> v
 		if lightning_arcs.size() >= MAX_LIGHTNING_ARCS:
 			lightning_arcs.pop_front()
 		lightning_arcs.append({"start": origin, "finish": destination, "color": color, "life": 0.16})
-		_apply_combat_hit(uid, damage, attack.get("tags", []), attack.get("effects", []), color)
+		_apply_combat_hit(uid, damage, attack.get("tags", []), attack.get("effects", []), color,
+			Vector2.INF, 92.0, "arc_coil")
 		origin = destination
 		uid = -1
 		var nearest := reach * reach
@@ -1881,7 +1895,8 @@ func _process_pending_reactions() -> void:
 				continue
 
 			_apply_combat_hit(int(enemies[i]["uid"]), damage,
-				reaction.get("tags", []), [], reaction_color, center, 145.0)
+				reaction.get("tags", []), [], reaction_color, center, 145.0,
+				"pistol" if reaction_id == "impact_blast" else reaction_id)
 
 
 func _spawn_reaction_wave(
@@ -1911,7 +1926,12 @@ func _update_reaction_waves(delta: float) -> void:
 			reaction_waves[i] = wave
 
 
-func _kill_enemy(index: int, position: Vector2) -> void:
+func _record_damage(source: String, before: float, after: float) -> void:
+	var dealt := maxf(0, before - maxf(0, after))
+	if dealt > 0:
+		damage_by_source[source] = float(damage_by_source.get(source, 0)) + dealt
+
+func _kill_enemy(index: int, position: Vector2, source: String = "command") -> void:
 	if index < 0 or index >= enemies.size():
 		return
 
@@ -1928,6 +1948,7 @@ func _kill_enemy(index: int, position: Vector2) -> void:
 		priority_typed_prefix = ""
 
 	kills += 1
+	kills_by_source[source] = int(kills_by_source.get(source, 0)) + 1
 	if counts_for_wave:
 		wave_resolved_count += 1
 
@@ -2274,6 +2295,7 @@ func _choose_upgrade(index: int) -> void:
 
 func _apply_upgrade(upgrade: Dictionary) -> void:
 	upgrade = _upgrade_for_next_rank(upgrade)
+	upgrade_history.append("%s  /  Rank %d" % [upgrade.name, int(upgrade_levels.get(upgrade.id, 0)) + 1])
 	var action := String(
 		upgrade.get("action", "")
 	)
@@ -2819,14 +2841,7 @@ func _complete_run() -> void:
 	wave_spawning = false
 	run_end_title.text = "RUN COMPLETE"
 	death_overlay.visible = true
-	death_summary.text = "%d WAVES CLEARED   LEVEL %d   KILLS %d\nWORDS %d   BEST STREAK %d   WPM %d\n\nPress R to restart" % [
-		TOTAL_WAVES,
-		level,
-		kills,
-		words_completed,
-		best_streak,
-		_get_current_wpm()
-	]
+	_show_summary()
 
 
 func _update_wave_ui() -> void:
@@ -2850,6 +2865,33 @@ func _update_wave_ui() -> void:
 		]
 
 
+func _show_summary() -> void:
+	var attempts := correct_keys + incorrect_keys
+	var accuracy := 100.0 * correct_keys / maxi(1, attempts)
+	var lines := PackedStringArray([
+		"Wave %d/%d     Level %d     %d kills     %d words     Best streak %d" % [
+			current_wave, TOTAL_WAVES, level, kills, words_completed, best_streak],
+		"%d WPM     %.1f%% accuracy     %d correct     %d errors" % [
+			_get_current_wpm(), accuracy, correct_keys, incorrect_keys], ""])
+	if summary_page == 0:
+		lines.append("DAMAGE SOURCES")
+		var sources := damage_by_source.duplicate()
+		sources.merge(kills_by_source)
+		for id in sources:
+			lines.append("%s     %.1f damage     %d kills" % [
+				String(id).capitalize(), damage_by_source.get(id, 0), kills_by_source.get(id, 0)])
+		if sources.is_empty():
+			lines.append("No damage dealt")
+	else:
+		var first := (summary_page - 1) * 10
+		for i in range(first, mini(first + 10, upgrade_history.size())):
+			lines.append("%02d     %s" % [i + 1, upgrade_history[i]])
+	lines.append("")
+	lines.append("R   Restart" if upgrade_history.is_empty() else "Tab   Damage / Upgrade history      R   Restart")
+	death_summary.add_theme_font_size_override("font_size", 17)
+	death_summary.text = "\n".join(lines)
+
+
 func _end_run() -> void:
 	if run_over:
 		return
@@ -2859,15 +2901,7 @@ func _end_run() -> void:
 	wave_spawning = false
 	run_end_title.text = "RUN OVER"
 	death_overlay.visible = true
-	death_summary.text = "WAVE %d / %d   LEVEL %d   KILLS %d\nWORDS %d   BEST STREAK %d   WPM %d\n\nPress R to restart" % [
-		current_wave,
-		TOTAL_WAVES,
-		level,
-		kills,
-		words_completed,
-		best_streak,
-		_get_current_wpm()
-	]
+	_show_summary()
 	_update_stats()
 
 

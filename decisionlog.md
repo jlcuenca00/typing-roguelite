@@ -40,3 +40,6 @@ Weapon-colored impacts, death sparks, bounded waves and synthesized voices disti
 
 ## 2026-12-21 — Pair status and spread cards with weapon bonuses
 Reviewed 29 cards. Retained growing multipliers and added base damage before scaling, pierce and pellets to offset narrower spread and chance-only picks. Clarified caps and wording. Rank 77 and combat 322 passed. No blocker. Tune only after playtests. Next track sources.
+
+## 2026-12-21 — Report effective damage, lethal sources and ordered picks
+Count post-lock HP loss once. Assign splash to pistol, ticks to Burn and purges to commands. Both outcomes share typing metrics and Tab history. Summary and combat suites passed including repeated queue drain and overkill. No blocker. Next benchmark dense play.
