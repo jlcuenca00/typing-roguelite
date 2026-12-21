@@ -1,0 +1,33 @@
+# Development decisions
+
+Updated: 2026-12-21
+
+## Current checkpoint
+Pre-alpha Godot 4 typing roguelite. README confirms 4 weapons, 3 effects, 2 reactions, 29 run upgrades, priority enemies, elite and boss. Latest discussed milestone is PR #4 (clustered hordes); its gameplay still needs a player test.
+
+## Accepted decisions
+- Typing powers combat; correct input triggers attacks.
+- Normal enemy HP stays fixed per type, not scaled by wave or elapsed time. Tough enemy types retain distinct HP and mechanics.
+- Scale difficulty through larger, denser hordes. Spawn compact packs/pulses rather than a steady trickle; occasional opposing fronts. Do not reduce hordes merely because a run fails.
+- Strengthen in-run damage and crowd coverage together: piercing, multishot, chains, explosions and elemental reactions. Later ranks should feel increasingly powerful; cards show actual gains.
+- Offer damage and crowd coverage choices when eligible. Latest reported implementation: 29 cards including 11 damage cards; pulses up to 100 enemies in wave 9 and 120 in wave 10.
+- Preserve wave XP totals during horde changes. No automatic between-wave healing.
+- Keep priority and boss mechanics intact; maintain readable combat even with dense effects.
+- shatAAAAp! demo is a reference for horde pulses and upgrade curves, not a source of exact balance targets.
+
+## Playtest history
+- Initial run: died wave 7, level 9, 120 kills, 81 WPM.
+- Fixed HP/larger hordes: died wave 7, 131 kills, 76 WPM.
+- Stronger crowd upgrades: reached wave 9; player reported stronger attacks but insufficient coverage and health.
+- After stronger rank scaling: cleared all 10 waves, level 16, 1004 kills, 72 WPM, 95.4% accuracy, 42 HP remaining.
+- Clustered horde update followed that clear; no subsequent player result recorded.
+
+## Next development stage
+1. Playtest clustered hordes, especially waves 7–10: reaction propagation, damage growth, readability and performance.
+2. Polish combat feedback: distinguish weapon impacts, deaths, Shatter and Overload.
+3. Add run/build summary with weapons, upgrade ranks and damage contributions.
+4. Prototype an authored story encounter: typed narrative, final warning (e.g. “Here they are. Are you ready?”), completion triggers horde and random combat words, then narrative resumes. Story controls encounter timing and composition; survival uses escalating waves. Important narrative should not compete with active combat.
+5. Later: permanent progression and final difficulty tuning. Fresh profiles should find waves 3–4 very difficult without permanent upgrades. Candidate upgrades: starting damage/HP/armor, rerolls, banishes, extra choices, starting loadouts and unlocks. These are ideas, not approved implementations.
+
+## Handoff notes
+Prioritize satisfying combat before final balance. Do not add between-wave healing. Do not implement permanent upgrades yet. The latest reported PR details and test results are historical conversation records; recheck source and run tests before further code changes. This log is a documentation-only checkpoint.
