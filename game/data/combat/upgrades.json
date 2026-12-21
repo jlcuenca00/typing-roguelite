@@ -101,7 +101,8 @@
     {
       "id": "cryo_rounds",
       "name": "Cryo Rounds",
-      "description": "SMG Freeze chance +25%.",
+      "description": "Freeze +25 pts (max 100%). SMG +1 base damage.",
+      "stat_bonuses": [{"stat": "damage", "amount": 1}],
       "command": "frost",
       "action": "effect_chance",
       "weapon_id": "smg",
@@ -114,7 +115,8 @@
     {
       "id": "charged_chamber",
       "name": "Charged Chamber",
-      "description": "Pistol Shock chance +35%.",
+      "description": "Shock +35 pts (max 100%). Pistol +1 pierce.",
+      "stat_bonuses": [{"stat": "pierce", "amount": 1}],
       "command": "volt",
       "action": "effect_chance",
       "weapon_id": "pistol",
@@ -201,7 +203,8 @@
     {
       "id": "spread_control",
       "name": "Tighter Pattern",
-      "description": "Shotgun spread is 18% tighter.",
+      "description": "Shotgun spread -18%, +1 pierce and +1 base damage per pellet.",
+      "stat_bonuses": [{"stat": "pierce", "amount": 1}, {"stat": "damage", "amount": 1}],
       "command": "tight",
       "action": "weapon_spread_mult",
       "weapon_id": "shotgun",
@@ -240,7 +243,7 @@
     {
       "id": "smg_multishot",
       "name": "Split Feed",
-      "description": "Fire +1 SMG bullet per key, aimed at separate enemies.",
+      "description": "Fire +1 SMG bullet per correct key, aimed at separate enemies.",
       "command": "split",
       "action": "weapon_projectile_add",
       "weapon_id": "smg",
@@ -251,11 +254,11 @@
       "ranks": [
         {
           "amount": 1,
-          "description": "Fire +1 SMG bullet per key, aimed at separate enemies."
+          "description": "Fire +1 SMG bullet per correct key, aimed at separate enemies."
         },
         {
           "amount": 2,
-          "description": "Fire +2 SMG bullets per key, aimed at separate enemies."
+          "description": "Fire +2 SMG bullets per correct key, aimed at separate enemies."
         }
       ]
     },
@@ -427,7 +430,8 @@
     {
       "id": "incendiary",
       "name": "Incendiary Shells",
-      "description": "Shotgun Burn chance +35%. Burning stacks up to 3 times.",
+      "description": "Burn +35 pts (max 100%, 3 stacks). +2 pellets.",
+      "stat_bonuses": [{"stat": "projectile_count", "amount": 2}],
       "command": "ignite",
       "action": "effect_chance",
       "weapon_id": "shotgun",
@@ -445,22 +449,22 @@
       "weapon_id": "smg",
       "stat": "damage",
       "amount": 2,
-      "description": "Smg base damage +2.",
+      "description": "SMG base damage +2.",
       "requires_weapon": "smg",
       "max_picks": 3,
       "category": "damage",
       "ranks": [
         {
           "amount": 2,
-          "description": "Smg base damage +2."
+          "description": "SMG base damage +2."
         },
         {
           "amount": 4,
-          "description": "Smg base damage +4."
+          "description": "SMG base damage +4."
         },
         {
           "amount": 6,
-          "description": "Smg base damage +6."
+          "description": "SMG base damage +6."
         }
       ]
     },
@@ -557,7 +561,7 @@
       "ranks": [
         {
           "amount": 1,
-          "description": "Pistol fires +1 shots per word at separate enemies."
+          "description": "Pistol fires +1 shot per word at separate enemies."
         },
         {
           "amount": 2,
@@ -565,7 +569,7 @@
         }
       ],
       "amount": 1,
-      "description": "Pistol fires +1 shots per word at separate enemies."
+      "description": "Pistol fires +1 shot per word at separate enemies."
     },
     {
       "id": "shotgun_pierce",
@@ -580,7 +584,7 @@
       "ranks": [
         {
           "amount": 1,
-          "description": "Each shotgun pellet passes through +1 enemies."
+          "description": "Each shotgun pellet passes through +1 enemy."
         },
         {
           "amount": 2,
@@ -592,7 +596,7 @@
         }
       ],
       "amount": 1,
-      "description": "Each shotgun pellet passes through +1 enemies."
+      "description": "Each shotgun pellet passes through +1 enemy."
     },
     {
       "id": "pistol_radius",

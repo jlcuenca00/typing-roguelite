@@ -56,6 +56,13 @@ func _run() -> void:
 		_take("pistol_explosion")
 	_check(is_equal_approx(float(_attack("pistol")["explosion_ratio"]), 2.9), "Explosion rank damage")
 	_check(is_equal_approx(float(_attack("pistol")["explosion_radius"]), 104), "Explosion rank radius")
+	var before := float(_attack("shotgun").damage)
+	_take("spread_control")
+	_take("incendiary")
+	_check(is_equal_approx(_attack("shotgun").damage, before + 1), "Pattern base damage")
+	_check(_attack("shotgun").pierce == 1 and _attack("shotgun").projectile_count == 19, "Shell coverage")
+	_take("charged_chamber")
+	_check(_attack("pistol").pierce == 1, "Shock coverage")
 	# Stronger late ranks still use normal hit protection and phase gates.
 	for id in ["pistol_damage", "global_damage"]:
 		for pick in range(int(_find(id)["max_picks"])):

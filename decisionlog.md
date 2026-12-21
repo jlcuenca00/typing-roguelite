@@ -37,3 +37,6 @@ All four baseline suites passed on Godot 4.8. A 32 px trial broke adjacency. Cen
 
 ## 2026-12-21 — Layer weapon cues and distinct reaction bursts
 Weapon-colored impacts, death sparks, bounded waves and synthesized voices distinguish bursts. F6 scales secondary feedback and shake while keeping attack lines. Crowd checks passed. Headless playback skipped after shutdown leaks. Listening and readability remain manual. Next audit ranks.
+
+## 2026-12-21 — Pair status and spread cards with weapon bonuses
+Reviewed 29 cards. Retained growing multipliers and added base damage before scaling, pierce and pellets to offset narrower spread and chance-only picks. Clarified caps and wording. Rank 77 and combat 322 passed. No blocker. Tune only after playtests. Next track sources.
