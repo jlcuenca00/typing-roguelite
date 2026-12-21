@@ -15,15 +15,16 @@ static func entry_positions(
 		var side := (edge + front * 2) % 4
 		var horizontal := side == 0 or side == 2
 		var width := viewport_size.x if horizontal else viewport_size.y
-		var columns := mini(10, maxi(1, int(ceil(sqrt(float(size)) * 1.3))))
-		var spacing := 26.0
+		var columns := mini(maxi(1, int((width - 52.0) / 28.0) + 1), maxi(1, int(ceil(sqrt(float(size)) * 1.85))))
+		var spacing := 28.0
 		var half_span := float(columns - 1) * spacing * 0.5
 		var anchor := rng.randf_range(half_span + 24.0, maxf(half_span + 24.0, width - half_span - 24.0))
 		for slot in range(size):
 			var row := slot / columns
 			var column := slot % columns
-			var along := anchor + (float(column) - float(columns - 1) * 0.5) * spacing
-			along += rng.randf_range(-2.0, 2.0)
+			var row_size := mini(columns, size - row * columns)
+			var along := anchor + (float(column) - float(row_size - 1) * 0.5) * spacing
+			along += rng.randf_range(-0.9, 0.9)
 			var depth := 28.0 + float(row) * spacing + rng.randf_range(0.0, 3.0)
 			match side:
 				0: result.append(Vector2(along, -depth))

@@ -40,6 +40,8 @@ func _run() -> void:
 		for fronts in [1, 2]:
 			var points: Array[Vector2] = formation.entry_positions(120, size, seeded_rng, fronts)
 			_check(points.size() == 120, "Formation count")
+			if fronts == 1:
+				_check(points[0].distance_to(points[17]) > 450, "Wide opening rank")
 			var sides := {}
 			for point in points:
 				var edge := _side(point, size)

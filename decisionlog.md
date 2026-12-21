@@ -31,3 +31,6 @@ Pre-alpha Godot 4 typing roguelite. README confirms 4 weapons, 3 effects, 2 reac
 
 ## Handoff notes
 Prioritize satisfying combat before final balance. Do not add between-wave healing. Do not implement permanent upgrades yet. The latest reported PR details and test results are historical conversation records; recheck source and run tests before further code changes. This log is a documentation-only checkpoint.
+
+## 2026-12-21 — Spread pulse ranks and steer crowds laterally
+All four baseline suites passed on Godot 4.8. A 32 px trial broke adjacency. Centered rows at 28 px retain neighbors while widening entry and splitting two of three late pulses. Pulse suite passed including width and Shatter. No blocker. Profile neighbor cost in step 5 after feedback work.

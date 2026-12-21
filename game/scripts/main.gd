@@ -941,8 +941,8 @@ func _update_horde_spawning(delta: float) -> void:
 		return
 	if horde_slot >= horde_positions.size():
 		var count := mini(_horde_size_for_wave(current_wave), wave_spawn_plan.size() - wave_spawned_count)
-		# Every third later pulse attacks from two opposite fronts.
-		var fronts := 2 if current_wave >= 6 and horde_pulse_index % 3 == 2 else 1
+		# Two of every three later pulse attacks from two opposite fronts.
+		var fronts := 2 if current_wave >= 6 and horde_pulse_index % 3 != 0 else 1
 		horde_positions = HordeFormation.entry_positions(count, get_viewport_rect().size, rng, fronts)
 		horde_slot = 0
 		horde_pulse_index += 1
@@ -1368,6 +1368,18 @@ func _update_enemies(delta: float) -> void:
 			enemy["position"] = pos
 			enemies[i] = enemy
 		elif distance > stop_radius:
+			# Steer sideways so packed ranks cannot stall the approach.
+			if speed_multiplier > 0 and not enemy.get("boss", false) and not enemy.get("priority_active", false):
+				var lateral := to_player.normalized().orthogonal()
+				var pressure := 0.0
+				for other in enemies:
+					var gap := pos - Vector2(other.position)
+					if gap.length_squared() < 784 and not is_same(enemy, other):
+						var side := gap.dot(lateral)
+						if absf(side) < 0.001:
+							side = float(enemy.uid) - float(other.uid)
+						pressure += signf(side) * (28.0 - gap.length())
+				pos += lateral * clampf(pressure * 3, -36, 36) * delta * speed_multiplier
 			pos += to_player.normalized() * float(enemy["speed"]) * speed_multiplier * delta
 			enemy["position"] = pos
 			enemies[i] = enemy
