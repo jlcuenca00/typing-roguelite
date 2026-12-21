@@ -198,7 +198,37 @@ var dev_god_mode := false
 @onready var death_summary: Label = $HUD/DeathOverlay/Summary
 
 
+@export_range(0.0, 1.0) var fx_intensity := 1.0
+var voices := {}
+var fx_rng := RandomNumberGenerator.new()
+
+func _cue(id: String) -> void:
+	if DisplayServer.get_name() == "headless" or fx_intensity <= 0 or not voices.has(id):
+		return
+	var voice: AudioStreamPlayer = voices[id]
+	if not voice.playing:
+		voice.volume_db = linear_to_db(0.16 * fx_intensity)
+		voice.play()
+
 func _ready() -> void:
+	var pitches := {"smg": 320, "pistol": 165, "shotgun": 105, "arc_coil": 890,
+		"shatter": 1550, "overload": 530, "impact_blast": 80, "death": 225}
+	for id in pitches:
+		var sample := AudioStreamWAV.new()
+		sample.format = AudioStreamWAV.FORMAT_16_BITS
+		sample.mix_rate = 22050
+		var pcm := PackedByteArray()
+		var frames := 1400 if id in ["smg", "death"] else 3400
+		pcm.resize(frames * 2)
+		for i in frames:
+			var t := float(i) / frames
+			var phase := TAU * float(pitches[id]) * i / sample.mix_rate
+			pcm.encode_s16(i * 2, int(26000 * sin(phase * (1 - 0.42 * t)) * pow(1 - t, 3)))
+		sample.data = pcm
+		var voice := AudioStreamPlayer.new()
+		voice.stream = sample
+		add_child(voice)
+		voices[id] = voice
 	rng.randomize()
 	combat.load_definitions("starter")
 	_load_words()
@@ -273,6 +303,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 
+	if event.keycode == KEY_F6:
+		fx_intensity = 0.4 if fx_intensity > 0.5 else (0.0 if fx_intensity > 0 else 1.0)
+		_spawn_combat_text(get_viewport_rect().size * 0.5, "FX %d%%" % roundi(100 * fx_intensity), Color.WHITE)
+		return
 	if OS.is_debug_build() and _handle_dev_key(event):
 		return
 
@@ -1576,6 +1610,7 @@ func _fire_at_nearest_enemy(
 	var target: Vector2 = enemies[target_index]["position"]
 	var direction := (target - center).normalized().rotated(spread)
 
+	_cue(weapon_id)
 	bullets.append({
 		"position": center + direction * 16.0,
 		"velocity": direction * speed,
@@ -1610,7 +1645,7 @@ func _update_bullets(delta: float) -> void:
 				continue
 			var position: Vector2 = enemies[index]["position"]
 			_apply_combat_hit(uid, float(bullet["damage"]), bullet.get("tags", []),
-				bullet.get("effects", []), Color(1.0, 0.82, 0.42))
+				bullet.get("effects", []), bullet.get("color", Color.GOLD))
 			bullet["hit_uids"].append(uid)
 			bullet["remaining_hits"] = int(bullet["remaining_hits"]) - 1
 			if float(bullet.get("explosion_ratio", 0.0)) > 0.0:
@@ -1696,6 +1731,7 @@ func _execute_chain_attack(attack: Dictionary, damage: float, color: Color) -> v
 			break
 		var destination: Vector2 = enemies[index]["position"]
 		visited.append(uid)
+		_cue("arc_coil")
 		if lightning_arcs.size() >= MAX_LIGHTNING_ARCS:
 			lightning_arcs.pop_front()
 		lightning_arcs.append({"start": origin, "finish": destination, "color": color, "life": 0.16})
@@ -1825,13 +1861,15 @@ func _process_pending_reactions() -> void:
 		var reaction_id := String(
 			reaction.get("id", "")
 		)
+		_cue(reaction_id)
+		reaction_waves.back()["style"] = reaction_id
 		if reaction_counts.has(reaction_id):
 			reaction_counts[reaction_id] = int(
 				reaction_counts[reaction_id]
 			) + 1
 
 		shake_time = maxf(shake_time, 0.11)
-		shake_strength = maxf(shake_strength, 3.0)
+		shake_strength = 3.0 * fx_intensity
 
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("priority", false)):
@@ -1851,6 +1889,8 @@ func _spawn_reaction_wave(
 	radius: float,
 	color: Color
 ) -> void:
+	if reaction_waves.size() >= 24:
+		reaction_waves.pop_front()
 	reaction_waves.append({
 		"center": center,
 		"radius": radius,
@@ -1891,6 +1931,8 @@ func _kill_enemy(index: int, position: Vector2) -> void:
 	if counts_for_wave:
 		wave_resolved_count += 1
 
+	_cue("death")
+	_spawn_impact_particles(position, Color.WHITE, 3)
 	_spawn_death_particles(position)
 	if xp_value > 0:
 		_spawn_xp_particles(position, xp_value)
@@ -2836,15 +2878,15 @@ func _spawn_impact_particles(
 	color: Color,
 	amount: int
 ) -> void:
-	for i in range(amount):
-		var angle := rng.randf_range(0.0, TAU)
+	for i in range(roundi(amount * fx_intensity)):
+		var angle := fx_rng.randf_range(0.0, TAU)
 		particles.append({
 			"position": position,
-			"velocity": Vector2.RIGHT.rotated(angle) * rng.randf_range(35.0, 105.0),
-			"life": rng.randf_range(0.12, 0.24),
+			"velocity": Vector2.RIGHT.rotated(angle) * fx_rng.randf_range(35.0, 105.0),
+			"life": fx_rng.randf_range(0.12, 0.24),
 			"max_life": 0.24,
 			"color": color,
-			"size": rng.randf_range(1.5, 3.0),
+			"size": fx_rng.randf_range(1.5, 3.0),
 			"kind": "impact"
 		})
 
@@ -3449,8 +3491,10 @@ func _draw() -> void:
 		var start: Vector2 = arc["start"]
 		var finish: Vector2 = arc["finish"]
 		var tangent := (finish - start).orthogonal().normalized()
-		var middle := start.lerp(finish, 0.5) + tangent * 7.0
-		draw_polyline(PackedVector2Array([start, middle, finish]), arc_color, 2.0)
+		var bolt := PackedVector2Array([start, start.lerp(finish, 0.33) + tangent * 7,
+			start.lerp(finish, 0.66) - tangent * 6, finish])
+		draw_polyline(bolt, Color(arc_color, arc_color.a * fx_intensity * 0.4), 6)
+		draw_polyline(bolt, arc_color.lightened(0.55), 1.6)
 
 	for bullet in bullets:
 		var pos: Vector2 = bullet["position"]
@@ -3486,13 +3530,23 @@ func _draw() -> void:
 		)
 		var progress := 1.0 - life_ratio
 		var wave_color: Color = wave["color"]
-		wave_color.a = life_ratio
+		wave_color.a = life_ratio * fx_intensity
 
 		var current_radius := lerpf(
 			8.0,
 			float(wave["radius"]),
 			progress
 		)
+		var origin: Vector2 = wave.center
+		match wave.get("style", ""):
+			"shatter":
+				for shard in 12:
+					var ray := Vector2.RIGHT.rotated(TAU * shard / 12)
+					draw_line(origin + ray * current_radius * 0.7, origin + ray * current_radius, wave_color, 2)
+			"overload":
+				draw_arc(origin, current_radius * 0.72, progress * TAU, progress * TAU + 5, 24, wave_color, 4)
+			"impact_blast":
+				draw_circle(origin, current_radius, Color(wave_color, wave_color.a * 0.16))
 		draw_arc(
 			Vector2(wave["center"]),
 			current_radius,

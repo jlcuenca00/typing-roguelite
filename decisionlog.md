@@ -34,3 +34,6 @@ Prioritize satisfying combat before final balance. Do not add between-wave heali
 
 ## 2026-12-21 — Spread pulse ranks and steer crowds laterally
 All four baseline suites passed on Godot 4.8. A 32 px trial broke adjacency. Centered rows at 28 px retain neighbors while widening entry and splitting two of three late pulses. Pulse suite passed including width and Shatter. No blocker. Profile neighbor cost in step 5 after feedback work.
+
+## 2026-12-21 — Layer weapon cues and distinct reaction bursts
+Weapon-colored impacts, death sparks, bounded waves and synthesized voices distinguish bursts. F6 scales secondary feedback and shake while keeping attack lines. Crowd checks passed. Headless playback skipped after shutdown leaks. Listening and readability remain manual. Next audit ranks.
