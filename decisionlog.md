@@ -43,3 +43,6 @@ Reviewed 29 cards. Retained growing multipliers and added base damage before sca
 
 ## 2026-12-21 — Report effective damage, lethal sources and ordered picks
 Count post-lock HP loss once. Assign splash to pistol, ticks to Burn and purges to commands. Both outcomes share typing metrics and Tab history. Summary and combat suites passed including repeated queue drain and overkill. No blocker. Next benchmark dense play.
+
+## 2026-12-21 — Bound neighbor searches and reuse area hit indices
+Godot 4.8 headless, 336 bodies over 20 steps and 12 overlapping areas. Grid and reverse indexed hits with one shield lookup cut sampled movement 14019 to 3154 us and burst 82007 to 10528 us. Both dealt 1152. Crowd 322 passed. No blocker. Synthetic timing excludes rendering. Next verify launch and regressions.

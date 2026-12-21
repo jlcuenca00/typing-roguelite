@@ -1223,6 +1223,13 @@ func _activate_boss_lock_if_needed(
 
 
 func _update_enemies(delta: float) -> void:
+	# Snapshot local neighbors before movement. Each cell spans one separation radius.
+	var cells := {}
+	for body in enemies:
+		var cell := Vector2i((Vector2(body.position) / 28.0).floor())
+		if not cells.has(cell):
+			cells[cell] = []
+		cells[cell].append(body)
 	var center := get_viewport_rect().size * 0.5
 
 	for i in range(enemies.size() - 1, -1, -1):
@@ -1416,13 +1423,19 @@ func _update_enemies(delta: float) -> void:
 			if speed_multiplier > 0 and not enemy.get("boss", false) and not enemy.get("priority_active", false):
 				var lateral := to_player.normalized().orthogonal()
 				var pressure := 0.0
-				for other in enemies:
-					var gap := pos - Vector2(other.position)
-					if gap.length_squared() < 784 and not is_same(enemy, other):
-						var side := gap.dot(lateral)
-						if absf(side) < 0.001:
-							side = float(enemy.uid) - float(other.uid)
-						pressure += signf(side) * (28.0 - gap.length())
+				var cell := Vector2i((pos / 28.0).floor())
+				for x in range(cell.x - 1, cell.x + 2):
+					for y in range(cell.y - 1, cell.y + 2):
+						var key := Vector2i(x, y)
+						if not cells.has(key):
+							continue
+						for other in cells[key]:
+							var gap := pos - Vector2(other.position)
+							if gap.length_squared() < 784 and not is_same(enemy, other):
+								var side := gap.dot(lateral)
+								if absf(side) < 0.001:
+									side = float(enemy.uid) - float(other.uid)
+								pressure += signf(side) * (28.0 - gap.length())
 				pos += lateral * clampf(pressure * 3, -36, 36) * delta * speed_multiplier
 			pos += to_player.normalized() * float(enemy["speed"]) * speed_multiplier * delta
 			enemy["position"] = pos
@@ -1681,11 +1694,18 @@ func _apply_combat_hit(
 	push_origin: Vector2 = Vector2.INF, push_strength: float = 92.0, source: String = "other"
 ) -> void:
 	var index := _get_enemy_index_by_uid(uid)
-	if index < 0 or bool(enemies[index].get("priority", false)):
+	if index < 0:
+		return
+	_hit_at(index, damage, tags, effects, color, push_origin, push_strength, source,
+		_get_visible_priority_mechanic("shield"))
+
+
+func _hit_at(index: int, damage: float, tags: Array, effects: Array, color: Color,
+		push_origin: Vector2, push_strength: float, source: String, bulwark: Dictionary) -> void:
+	if bool(enemies[index].get("priority", false)):
 		return
 	var enemy := enemies[index]
 	var position: Vector2 = enemy["position"]
-	var bulwark := _get_visible_priority_mechanic("shield")
 	if not bulwark.is_empty():
 		damage *= float(bulwark.get("protected_damage_multiplier", 0.55))
 	var previous_hp := float(enemy.hp)
@@ -1841,7 +1861,9 @@ func _process_pending_reactions() -> void:
 	if pending_reactions.is_empty():
 		return
 
-	var queued := pending_reactions.duplicate(true)
+	# Priority shields cannot be removed by splash. Reverse traversal keeps indices valid.
+	var bulwark := _get_visible_priority_mechanic("shield")
+	var queued := pending_reactions.duplicate()
 	pending_reactions.clear()
 
 	for item in queued:
@@ -1894,9 +1916,9 @@ func _process_pending_reactions() -> void:
 			if center.distance_squared_to(enemy_pos) > radius * radius:
 				continue
 
-			_apply_combat_hit(int(enemies[i]["uid"]), damage,
+			_hit_at(i, damage,
 				reaction.get("tags", []), [], reaction_color, center, 145.0,
-				"pistol" if reaction_id == "impact_blast" else reaction_id)
+				"pistol" if reaction_id == "impact_blast" else reaction_id, bulwark)
 
 
 func _spawn_reaction_wave(
