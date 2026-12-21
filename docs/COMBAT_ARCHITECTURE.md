@@ -167,7 +167,7 @@ Optional per-rank `stat_bonuses` add secondary weapon stats after the main actio
 
 ## Horde formations and damage offers
 
-The director now releases formations rather than one-to-three independently scattered enemies per spawn tick. `horde_formation.gd` generates compact rows outside one screen edge; every third pulse from wave 6 onward uses opposite fronts. A formation shares a base movement speed, with archetype multipliers preserving Runner/Brute identities. Pulse sizes grow from 8 to 120; the normal gap is approximately 3-4 seconds with pacing jitter. A timer schedules the next group, not each member.
+The director now releases formations rather than one-to-three independently scattered enemies per spawn tick. `horde_formation.gd` generates centered rows at 28 px spacing outside one screen edge. From wave 6 the pattern repeats one single front followed by two opposing-front pulses. A local grid limits sideways steering to neighbors within 28 px. A formation shares a base movement speed, with archetype multipliers preserving Runner/Brute identities. Pulse sizes grow from 8 to 120; the normal gap is approximately 3-4 seconds with pacing jitter. A timer schedules the next group, not each member.
 
 The current pulse retains its entry positions and cursor when an active cap or priority/boss gate blocks spawning. Resume it before generating another pulse. Finishing or development-clearing a wave resets pulse state; the boss remains a separate finale after the authored horde, summons, queued damage, and XP particles resolve.
 

@@ -47,3 +47,11 @@ See `docs/` for the current design and roadmap.
 ## Status
 
 Pre-alpha / prototype setup.
+
+## Combat controls and run results
+
+F6 cycles full, reduced and minimal secondary effects and sound during a run. Attack lines and combat text stay visible. Restarting restores the scene default.
+
+On victory or defeat, Tab cycles damage and upgrade pages if you picked upgrades. R restarts. Damage excludes overkill and boss phase protection. Pistol totals include splash. Burn and elemental reactions have their own rows. A priority purge earns a command kill. Accuracy includes priority typing.
+
+Run each script under game/tests with Godot 4.8 from the game directory, for example `godot --headless --script tests/run_summary.gd`. The horde profile reports simulation times without rendering.

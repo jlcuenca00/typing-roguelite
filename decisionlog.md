@@ -46,3 +46,6 @@ Count post-lock HP loss once. Assign splash to pistol, ticks to Burn and purges 
 
 ## 2026-12-21 — Bound neighbor searches and reuse area hit indices
 Godot 4.8 headless, 336 bodies over 20 steps and 12 overlapping areas. Grid and reverse indexed hits with one shield lookup cut sampled movement 14019 to 3154 us and burst 82007 to 10528 us. Both dealt 1152. Crowd 322 passed. No blocker. Synthetic timing excludes rendering. Next verify launch and regressions.
+
+## 2026-12-21 — Freeze combat on death and verify core regression paths
+Stopped post-death hits, isolated visual randomness, compacted particles while retaining XP and documented controls. Added overlap, death, Tab, F6 and XP checks. Corrected test assumption that cosmetic sparks carried XP. Godot 4.8 full headless suite passed (combat 322, pulses 25331, ranks 77, balance 1000 plans, summary and profile). Main scene ran 180 frames with exit 0. No implementation blocker. Local commits use Codex identity because Git lacked one. Next human test waves 7-10, audio, typing latency and both outcomes before story work.

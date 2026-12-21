@@ -279,6 +279,11 @@ func _process(delta: float) -> void:
 		_update_horde_spawning(delta)
 
 	_update_enemies(delta)
+	if run_over:
+		# The summary already reflects the lethal contact. Freeze outstanding attacks.
+		position = Vector2.ZERO
+		queue_redraw()
+		return
 	_update_bullets(delta)
 	_process_pending_reactions()
 	_update_reaction_waves(delta)
@@ -1926,7 +1931,7 @@ func _spawn_reaction_wave(
 	radius: float,
 	color: Color
 ) -> void:
-	if reaction_waves.size() >= 24:
+	if reaction_waves.size() >= MAX_REACTION_WAVES:
 		reaction_waves.pop_front()
 	reaction_waves.append({
 		"center": center,
@@ -2956,7 +2961,7 @@ func _spawn_death_particles(position: Vector2) -> void:
 
 
 func _random_xp_color() -> Color:
-	var roll := rng.randf()
+	var roll := fx_rng.randf()
 	if roll < 0.34:
 		return Color(0.44, 1.0, 0.70)
 	if roll < 0.67:
@@ -2974,50 +2979,50 @@ func _spawn_xp_particles(position: Vector2, amount: int) -> void:
 
 	# Reference feel: messy, varied death burst first; then several tiny motes
 	# peel away toward the XP bar at slightly different times and curves.
-	var burst_count := rng.randi_range(12, 20)
-	for i in range(burst_count):
-		var angle := rng.randf_range(0.0, TAU)
-		var speed := rng.randf_range(35.0, 185.0)
-		var life := rng.randf_range(0.18, 0.56)
+	var burst_count := fx_rng.randi_range(12, 20)
+	for i in range(roundi(burst_count * fx_intensity)):
+		var angle := fx_rng.randf_range(0.0, TAU)
+		var speed := fx_rng.randf_range(35.0, 185.0)
+		var life := fx_rng.randf_range(0.18, 0.56)
 		particles.append({
 			"position": position + Vector2(
-				rng.randf_range(-3.0, 3.0),
-				rng.randf_range(-3.0, 3.0)
+				fx_rng.randf_range(-3.0, 3.0),
+				fx_rng.randf_range(-3.0, 3.0)
 			),
 			"velocity": Vector2.RIGHT.rotated(angle) * speed,
 			"life": life,
 			"max_life": life,
 			"color": _random_xp_color(),
-			"size": rng.randf_range(1.0, 4.2),
-			"shape": "square" if rng.randf() < 0.62 else "dot",
+			"size": fx_rng.randf_range(1.0, 4.2),
+			"shape": "square" if fx_rng.randf() < 0.62 else "dot",
 			"kind": "impact"
 		})
 
-	var tracer_count := rng.randi_range(6, 10)
+	var tracer_count := fx_rng.randi_range(6, 10)
 	for i in range(tracer_count):
-		var launch_angle := rng.randf_range(-2.9, 0.25)
-		var life := rng.randf_range(1.65, 2.15)
+		var launch_angle := fx_rng.randf_range(-2.9, 0.25)
+		var life := fx_rng.randf_range(1.65, 2.15)
 		particles.append({
 			"position": position + Vector2(
-				rng.randf_range(-5.0, 5.0),
-				rng.randf_range(-5.0, 5.0)
+				fx_rng.randf_range(-5.0, 5.0),
+				fx_rng.randf_range(-5.0, 5.0)
 			),
-			"velocity": Vector2.RIGHT.rotated(launch_angle) * rng.randf_range(55.0, 150.0),
+			"velocity": Vector2.RIGHT.rotated(launch_angle) * fx_rng.randf_range(55.0, 150.0),
 			"target": Vector2(
-				target_x + rng.randf_range(-8.0, 8.0),
-				target_y + rng.randf_range(-2.5, 2.5)
+				target_x + fx_rng.randf_range(-8.0, 8.0),
+				target_y + fx_rng.randf_range(-2.5, 2.5)
 			),
-			"homing_delay": rng.randf_range(0.07, 0.28),
-			"homing_speed": rng.randf_range(430.0, 610.0),
-			"homing_gain": rng.randf_range(3.8, 6.0),
-			"wander_phase": rng.randf_range(0.0, TAU),
-			"wander_speed": rng.randf_range(7.0, 14.0),
-			"wander_strength": rng.randf_range(12.0, 42.0),
+			"homing_delay": fx_rng.randf_range(0.07, 0.28),
+			"homing_speed": fx_rng.randf_range(430.0, 610.0),
+			"homing_gain": fx_rng.randf_range(3.8, 6.0),
+			"wander_phase": fx_rng.randf_range(0.0, TAU),
+			"wander_speed": fx_rng.randf_range(7.0, 14.0),
+			"wander_strength": fx_rng.randf_range(12.0, 42.0),
 			"life": life,
 			"max_life": life,
 			"color": _random_xp_color(),
-			"size": rng.randf_range(1.2, 3.1),
-			"shape": "square" if rng.randf() < 0.72 else "dot",
+			"size": fx_rng.randf_range(1.2, 3.1),
+			"shape": "square" if fx_rng.randf() < 0.72 else "dot",
 			"kind": "xp",
 			"amount": amount if i == 0 else 0
 		})
@@ -3096,22 +3101,22 @@ func _update_particles(delta: float) -> void:
 
 
 func _spawn_xp_landing_particles(position: Vector2, strong: bool) -> void:
-	var count := rng.randi_range(7, 11) if strong else rng.randi_range(2, 4)
+	var count := fx_rng.randi_range(7, 11) if strong else fx_rng.randi_range(2, 4)
 
-	for i in range(count):
-		var angle := rng.randf_range(0.15, PI - 0.15)
-		var life := rng.randf_range(0.16, 0.34)
+	for i in range(roundi(count * fx_intensity)):
+		var angle := fx_rng.randf_range(0.15, PI - 0.15)
+		var life := fx_rng.randf_range(0.16, 0.34)
 		particles.append({
 			"position": position + Vector2(
-				rng.randf_range(-2.0, 2.0),
-				rng.randf_range(-1.0, 2.0)
+				fx_rng.randf_range(-2.0, 2.0),
+				fx_rng.randf_range(-1.0, 2.0)
 			),
-			"velocity": Vector2.RIGHT.rotated(angle) * rng.randf_range(35.0, 120.0),
+			"velocity": Vector2.RIGHT.rotated(angle) * fx_rng.randf_range(35.0, 120.0),
 			"life": life,
 			"max_life": life,
 			"color": _random_xp_color(),
-			"size": rng.randf_range(1.0, 3.2),
-			"shape": "square" if rng.randf() < 0.70 else "dot",
+			"size": fx_rng.randf_range(1.0, 3.2),
+			"shape": "square" if fx_rng.randf() < 0.70 else "dot",
 			"kind": "impact"
 		})
 
@@ -3178,12 +3183,15 @@ func _trim_visual_feedback() -> void:
 
 	# XP particles carry progression and are never discarded. Only transient
 	# visual particles are trimmed when late-game chaos becomes excessive.
-	var i := 0
-	while particles.size() > MAX_VISUAL_PARTICLES and i < particles.size():
-		if String(particles[i].get("kind", "")) != "xp":
-			particles.remove_at(i)
-		else:
-			i += 1
+	var excess := particles.size() - MAX_VISUAL_PARTICLES
+	var kept := 0
+	for particle in particles:
+		if excess > 0 and particle.get("kind", "") != "xp":
+			excess -= 1
+			continue
+		particles[kept] = particle
+		kept += 1
+	particles.resize(kept)
 
 
 # HUD / drawing ---------------------------------------------------------------
@@ -3226,11 +3234,11 @@ func _update_stats() -> void:
 func _update_canvas_shake() -> void:
 	if shake_time > 0.0:
 		position = Vector2(
-			rng.randf_range(
+			fx_rng.randf_range(
 				-shake_strength,
 				shake_strength
 			),
-			rng.randf_range(
+			fx_rng.randf_range(
 				-shake_strength,
 				shake_strength
 			)
